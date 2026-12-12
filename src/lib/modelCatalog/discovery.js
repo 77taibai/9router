@@ -405,6 +405,13 @@ const PROVIDER_MODELS_CONFIG = {
   atria: createOpenAIModelsConfig("https://api.atria-asi.ai/v1/models"),
   agnes: createOpenAIModelsConfig("https://apihub.agnes-ai.com/v1/models"),
   bai: createOpenAIModelsConfig("https://api.b.ai/v1/models"),
+  ccode: {
+    ...createOpenAIModelsConfig("https://api.ccode.si/v1/models"),
+    headers: {
+      "Content-Type": "application/json",
+      "User-Agent": "Bun/1.4.2",
+    },
+  },
   kimchi: {
     customResolver: async (connection) => {
       const result = await resolveKimchiModels({

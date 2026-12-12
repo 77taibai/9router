@@ -11,10 +11,10 @@
  * #4244 — Zed missing from SelectModelModal LIVE_CATALOG_PROVIDERS
  *   The hardcoded list ["cursor","cline","clinepass"] omitted "zed", so the
  *   Zed provider card was never fetched and never shown in the Combo picker.
- *   Fix: add "zed" to the list (and wire up the corresponding state/hook/ternary).
+ *   Fix: include "zed" in the shared live-catalog provider list.
  */
 
-import { describe, it, expect, beforeAll } from "vitest";
+import { describe, it, expect } from "vitest";
 import { getCapabilitiesForModel } from "../../open-sse/providers/capabilities.js";
 
 // ── #4293 deepseek-v4-1-flash vision capability ───────────────────────────
@@ -43,24 +43,14 @@ describe("deepseek-v4-1-flash capabilities (#4293)", () => {
 });
 
 // ── #4244 LIVE_CATALOG_PROVIDERS includes zed ────────────────────────────
-// ModelSelectModal.js is JSX so we cannot import it in Vitest without a
-// JSX transform.  Read the source text and verify the constant definition
-// directly — this is reliable and does not require a full React setup.
-
-import fs from "fs";
 import { LIVE_CATALOG_PROVIDERS } from "@/shared/utils/selectableModels.js";
+import fs from "fs";
 
 // #4244 added zed to the picker's live-catalog list. That list now lives in
 // selectableModels so the Combo picker, the CLI-tool cards and
 // /api/providers/[id]/models share one definition; this guards the same intent
 // without pinning it to a string inside ModelSelectModal.
 describe("LIVE_CATALOG_PROVIDERS includes zed (#4244)", () => {
-  let src;
-  beforeAll(() => {
-    const fileUrl = new URL("../../src/shared/components/ModelSelectModal.js", import.meta.url);
-    src = fs.readFileSync(fileUrl, "utf-8");
-  });
-
   it("includes zed in LIVE_CATALOG_PROVIDERS", () => {
     expect(LIVE_CATALOG_PROVIDERS).toContain("zed");
   });
@@ -71,13 +61,12 @@ describe("LIVE_CATALOG_PROVIDERS includes zed (#4244)", () => {
     );
   });
 
-  it("the picker imports the shared list instead of declaring its own", () => {
+  it("the picker imports the shared list and uses it to select live models", () => {
+    const fileUrl = new URL("../../src/shared/components/ModelSelectModal.js", import.meta.url);
+    const src = fs.readFileSync(fileUrl, "utf-8");
     expect(src).toContain('LIVE_CATALOG_PROVIDERS');
     expect(src).not.toMatch(/const LIVE_CATALOG_PROVIDERS\s*=\s*\[/);
-  });
-
-  it("zedModels hook call is present in the file", () => {
-    expect(src).toContain("zedModels");
-    expect(src).toContain("zedConnectionIds");
+    expect(src).toContain("liveModelsByProvider[providerId]");
+    expect(src).toContain("const catalog = live?.length ? live : getModelsByProviderId(providerId)");
   });
 });
