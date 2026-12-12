@@ -101,6 +101,7 @@ export default function ProviderDetailPage() {
   const stopOneByOneRef = useRef(false);
   const [importingQoderModels, setImportingQoderModels] = useState(false);
   const [importingClineModels, setImportingClineModels] = useState(false);
+  const [importingCcodeModels, setImportingCcodeModels] = useState(false);
   const { copied, copy } = useCopyToClipboard();
 
   const AG_RISK_STORAGE_KEY = "ag_risk_confirmed";
@@ -732,6 +733,77 @@ export default function ProviderDetailPage() {
     }
   };
 
+  const handleImportCcodeModels = async () => {
+    if (importingCcodeModels) return;
+    const activeConnection = connections.find((conn) => conn.isActive !== false);
+    if (!activeConnection) {
+      alert("Please add an active CCode connection first");
+      return;
+    }
+
+    setImportingCcodeModels(true);
+    let importedCount = 0;
+    try {
+      const res = await fetch(`/api/providers/${activeConnection.id}/models`);
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to fetch CCode models");
+      }
+
+      const models = data.models || [];
+      if (models.length === 0) {
+        alert("No models returned from /v1/models.");
+        return;
+      }
+
+      const existingIds = new Set([
+        ...customModels
+          .filter((model) => model.providerAlias === providerStorageAlias && (model.kind || model.type || "llm") === "llm")
+          .map((model) => model.id),
+        ...Object.values(modelAliases)
+          .filter((model) => model.startsWith(`${providerStorageAlias}/`))
+          .map((model) => model.slice(providerStorageAlias.length + 1)),
+      ]);
+
+      for (const model of models) {
+        const modelId = model.id || model.name || model.model;
+        if (!modelId || existingIds.has(modelId)) continue;
+
+        const saveRes = await fetch("/api/models/custom", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            providerAlias: providerStorageAlias,
+            id: modelId,
+            type: "llm",
+            name: model.name || modelId,
+          }),
+        });
+        if (!saveRes.ok) {
+          const saveData = await saveRes.json();
+          throw new Error(saveData.error || `Failed to add model ${modelId}`);
+        }
+
+        existingIds.add(modelId);
+        importedCount += 1;
+      }
+
+      await fetchCustomModels();
+      window.dispatchEvent(new CustomEvent("customModelChanged"));
+      alert(importedCount === 0
+        ? "All models already exist, no new models added."
+        : `Successfully added ${importedCount} models.`);
+    } catch (error) {
+      if (importedCount > 0) {
+        await fetchCustomModels();
+        window.dispatchEvent(new CustomEvent("customModelChanged"));
+      }
+      alert(`Error importing CCode models: ${error.message}`);
+    } finally {
+      setImportingCcodeModels(false);
+    }
+  };
+
   const handleRunOneByOneTest = async () => {
     if (oneByOneRunning || connections.length === 0) return;
 
@@ -1332,6 +1404,19 @@ export default function ProviderDetailPage() {
               {importingClineModels ? "progress_activity" : "download"}
             </span>
             {importingClineModels ? translate("Fetching...") : translate("Import from /models")}
+          </button>
+        )}
+
+        {providerId === "ccode" && connections.some((conn) => conn.isActive !== false) && (
+          <button
+            onClick={handleImportCcodeModels}
+            disabled={importingCcodeModels}
+            className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-blue-500/40 px-3 py-2 text-xs text-blue-600 dark:text-blue-400 transition-colors hover:border-blue-500 hover:bg-blue-500/5 sm:w-auto disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <span className="material-symbols-outlined text-sm" style={importingCcodeModels ? { animation: "spin 1s linear infinite" } : undefined}>
+              {importingCcodeModels ? "progress_activity" : "download"}
+            </span>
+            {importingCcodeModels ? translate("Fetching...") : "Import from /v1/models"}
           </button>
         )}
 
