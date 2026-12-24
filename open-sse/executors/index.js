@@ -1,6 +1,7 @@
 import { AntigravityExecutor } from "./antigravity.js";
 import { AzureExecutor } from "./azure.js";
 import { BedrockExecutor } from "./bedrock.js";
+import { CcodeExecutor } from "./ccode.js";
 import { GeminiCLIExecutor } from "./gemini-cli.js";
 import { GoogleAiPlanExecutor } from "./google-ai-plan.js";
 import { GithubExecutor } from "./github.js";
@@ -44,6 +45,7 @@ import { MistralExecutor } from "./mistral.js";
 const executors = {
   antigravity: new AntigravityExecutor(),
   azure: new AzureExecutor(),
+  ccode: new CcodeExecutor(),
   claude: new ClaudeExecutor(),
   "gemini-cli": new GeminiCLIExecutor(),
   "google-ai-plan": new GoogleAiPlanExecutor(),
@@ -115,6 +117,7 @@ export { BaseExecutor } from "./base.js";
 export { AntigravityExecutor } from "./antigravity.js";
 export { AzureExecutor } from "./azure.js";
 export { BedrockExecutor } from "./bedrock.js";
+export { CcodeExecutor } from "./ccode.js";
 export { GeminiCLIExecutor } from "./gemini-cli.js";
 export { GoogleAiPlanExecutor } from "./google-ai-plan.js";
 export { GithubExecutor } from "./github.js";

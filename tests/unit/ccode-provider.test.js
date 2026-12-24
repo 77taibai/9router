@@ -6,6 +6,8 @@ import { dirname, join } from "node:path";
 import REGISTRY from "../../open-sse/providers/registry/index.js";
 import { PROVIDERS } from "../../open-sse/providers/index.js";
 import { DefaultExecutor } from "../../open-sse/executors/default.js";
+import { getExecutor } from "../../open-sse/executors/index.js";
+import { injectCcodeSystemPrompt } from "../../open-sse/executors/ccode.js";
 import { supportsLiveCatalog } from "../../src/shared/utils/selectableModels.js";
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -60,6 +62,24 @@ describe("CCode provider", () => {
       "User-Agent": "Bun/1.4.2",
       Authorization: "Bearer test-key",
     });
+  });
+
+  it("prepends the configured system message for CCode without mutating the input", () => {
+    const body = {
+      messages: [
+        { role: "user", content: "hello" },
+        { role: "system", content: "existing instruction" },
+      ],
+    };
+
+    const transformed = injectCcodeSystemPrompt(body, "CCode instruction");
+
+    expect(transformed.messages).toEqual([
+      { role: "system", content: "CCode instruction" },
+      ...body.messages,
+    ]);
+    expect(body.messages[0]).toEqual({ role: "user", content: "hello" });
+    expect(getExecutor("ccode").getProvider()).toBe("ccode");
   });
 
   it("uses /v1/model for validation and doesn't expose an unauthenticated catalog fetcher", () => {
